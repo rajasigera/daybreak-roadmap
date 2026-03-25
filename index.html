@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daybreak Roadmap — Light</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Manrope', sans-serif; background: #1E1E1E; color: #E0E0E0; min-height: 100vh; overflow-x: auto; }
+  .header { padding: 32px 40px 8px; display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-size: 28px; font-weight: 800; color: #FFF; }
+  .header h1 span { color: #39B15B; }
+  .updated { font-size: 11px; color: #A0A0A0; }
+  .filters { display: flex; gap: 8px; padding: 12px 40px 20px; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 16px; border-radius: 99px; border: 1px solid #444; background: #2A2A2A; color: #AAA; font-size: 12px; cursor: pointer; transition: all 0.15s; font-family: 'Manrope'; font-weight: 500; }
+  .filter-btn:hover { border-color: #39B15B; color: #39B15B; }
+  .filter-btn.active { background: #1A3A22; color: #5CDB7A; border-color: #39B15B; }
+  .filter-divider { width: 1px; height: 24px; background: #444; margin: 0 4px; align-self: center; }
+  .board { display: grid; grid-template-columns: 200px repeat(4, minmax(260px, 1fr)); grid-template-rows: auto; padding: 0 40px 40px; gap: 0; min-width: 1200px; }
+  .phase-header { padding: 16px 20px; text-align: center; font-weight: 700; font-size: 14px; position: sticky; top: 0; background: #1E1E1E; z-index: 2; border-bottom: 1px solid #3A3A3A; }
+  .phase-header.empty { border-bottom: none; }
+  .phase-header.past { color: #5CDB7A; }
+  .phase-header.present { color: #5BAEE8; }
+  .phase-header.future { color: #C8E64A; }
+  .phase-header.vision { color: #AAA; }
+  .phase-sub { font-size: 11px; color: #999; font-weight: 400; margin-top: 2px; }
+  .row-label { padding: 16px 16px; display: flex; align-items: flex-start; gap: 10px; border-right: 1px solid #3A3A3A; position: sticky; left: 0; background: #1E1E1E; z-index: 1; padding-top: 20px; }
+  .section-start { border-top: 2px solid #4A4A4A; }
+  .row-label.milestone-label { padding: 16px 16px; min-height: 80px; align-items: center; background: #1A2E1E; }
+  .milestone-label .row-name { color: #5CDB7A; }
+  .cell.milestone-cell { background: #1A2E1E; min-height: 80px; display: flex; align-items: center; padding: 12px 16px; cursor: pointer; border-bottom: 2px solid #4A4A4A; }
+  .cell.milestone-cell:hover { background: #224030; }
+  .milestone-content { display: flex; align-items: center; gap: 8px; }
+  .milestone-diamond { width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; flex-shrink: 0; }
+  .milestone-info .m-name { font-size: 12px; font-weight: 700; }
+  .milestone-info .m-desc { font-size: 10px; color: #A0A0A0; margin-top: 1px; }
+  .row-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .row-dot.product { background: #39B15B; }
+  .row-dot.tech { background: #3B9CD9; }
+  .row-dot.customer { background: #B1D93C; }
+  .row-name { font-size: 13px; font-weight: 700; color: #DDD; }
+  .cell { padding: 10px; border-right: 1px solid #3E3E3E; border-bottom: 1px solid #3E3E3E; background: #252525; min-height: 120px; }
+  .cell:hover { background: #2C2C2C; }
+  .card { background: #333; border-radius: 10px; padding: 14px; margin-bottom: 8px; border-left: 3px solid transparent; transition: transform 0.1s, box-shadow 0.1s, background 0.2s; cursor: pointer; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+  .card.product { border-left-color: #39B15B; }
+  .card.tech { border-left-color: #3B9CD9; }
+  .card.customer { border-left-color: #B1D93C; }
+  .card.highlight { /* stays normal */ }
+  .card.dimmed { opacity: 0.08; filter: grayscale(1); }
+  .card-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #FFF; }
+  .card-desc { font-size: 11px; color: #AAA; line-height: 1.5; }
+  .status { display: inline-block; font-size: 9px; padding: 2px 8px; border-radius: 4px; margin-top: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .status.shipped { background: #1A3A22; color: #5CDB7A; }
+  .status.active { background: #1A2E40; color: #5BAEE8; }
+  .status.planned { background: #2E3318; color: #C8E64A; }
+  .status.vision { background: #383838; color: #BBB; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .team-avatars { display: flex; }
+  .team-avatar { width: 22px; height: 22px; border-radius: 50%; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #333; margin-left: -5px; color: #fff; }
+  .team-avatar:first-child { margin-left: 0; }
+  .team-avatar.eng { background: #39B15B; }
+  .team-avatar.agent { background: #3B9CD9; }
+  .team-avatar.design { background: #999; }
+  .team-avatar.gtm { background: #B1D93C; color: #1A2E14; }
+  .team-avatar.es { background: #E08840; }
+  .team-avatar.all { background: #777; }
+  .teams-section { padding: 0 40px 60px; }
+  .teams-header { padding: 24px 0 16px; border-top: 2px solid #4A4A4A; }
+  .teams-title { font-size: 20px; font-weight: 800; color: #FFF; }
+  .teams-subtitle { font-size: 13px; color: #999; margin-top: 2px; }
+  .teams-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+  .team-card { background: #2A2A2A; border-radius: 12px; padding: 20px; border: 1px solid #444; border-top: 4px solid; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+  .team-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+  .team-card.expanded { box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+  .team-card-header { display: flex; align-items: center; gap: 12px; }
+  .team-card-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #fff; }
+  .team-card-name { font-size: 15px; font-weight: 800; color: #FFF; }
+  .team-card-count { font-size: 11px; color: #999; margin-top: 1px; }
+  .team-card-desc { font-size: 12px; color: #AAA; line-height: 1.5; margin-top: 10px; }
+  .team-card-items { margin-top: 12px; padding-top: 12px; border-top: 1px solid #444; display: none; }
+  .team-card.expanded .team-card-items { display: block; }
+  .team-card-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px; }
+  .tci-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .tci-name { font-weight: 600; color: #E0E0E0; flex: 1; }
+  .tci-role { font-size: 10px; color: #999; }
+  .tci-status { font-size: 9px; padding: 1px 6px; border-radius: 3px; font-weight: 600; }
+  .tci-status.shipped { background: #1A3A22; color: #5CDB7A; }
+  .tci-status.active { background: #1A2E40; color: #5BAEE8; }
+  .tci-status.planned { background: #2E3318; color: #C8E64A; }
+  .tci-status.vision { background: #383838; color: #BBB; }
+  .team-card-expand { font-size: 11px; color: #5CDB7A; font-weight: 600; margin-top: 10px; cursor: pointer; }
+  .overlay { position: fixed; top:0;left:0;right:0;bottom:0; background: rgba(0,0,0,0.6); z-index: 500; opacity:0; pointer-events:none; transition: opacity 0.3s; }
+  .overlay.open { opacity:1; pointer-events:all; }
+  .detail { position: fixed; right:-480px; top:0; width:460px; height:100vh; background:#2A2A2A; z-index:600; transition: right 0.3s ease; overflow-y:auto; box-shadow: -8px 0 40px rgba(0,0,0,0.5); border-left: 1px solid #444; }
+  .detail.open { right:0; }
+  .detail-close { position:absolute; top:16px; right:16px; background:none; border:none; font-size:22px; color:#999; cursor:pointer; }
+  .detail-close:hover { color:#FFF; }
+  .detail-header { padding: 24px 24px 16px; border-bottom: 1px solid #444; }
+  .detail-badge { display:inline-block; font-size:10px; text-transform:uppercase; letter-spacing:1.5px; font-weight:700; padding:3px 10px; border-radius:99px; margin-bottom:8px; }
+  .detail-badge.product { background:#1A3A22; color:#5CDB7A; }
+  .detail-badge.tech { background:#1A2E40; color:#5BAEE8; }
+  .detail-badge.customer { background:#2E3318; color:#C8E64A; }
+  .detail-title { font-size:20px; font-weight:800; color:#FFF; }
+  .detail-body { padding: 20px 24px; }
+  .detail-desc { font-size:13px; color:#BBB; line-height:1.7; margin-bottom:20px; }
+  .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+  .detail-meta { background:#383838; padding:12px; border-radius:8px; }
+  .detail-meta-label { font-size:9px; color:#AAAAAA; text-transform:uppercase; letter-spacing:1px; font-weight:700; }
+  .detail-meta-value { font-size:14px; font-weight:700; color:#FFF; margin-top:4px; }
+  .detail-section-title { font-size:11px; font-weight:700; color:#999; text-transform:uppercase; letter-spacing:1px; margin:20px 0 10px; }
+  .detail-person { display:flex; align-items:center; gap:10px; background:#383838; padding:10px 14px; border-radius:8px; margin-bottom:6px; }
+  .detail-person-avatar { width:28px; height:28px; border-radius:50%; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0; }
+  .detail-person-name { font-size:13px; font-weight:600; color:#FFF; }
+  .detail-person-role { font-size:11px; color:#AAA; }
+  .dep-item { display:flex; align-items:center; gap:6px; padding:4px 0; font-size:12px; color:#AAA; }
+  .dep-arrow { color:#39B15B; font-weight:700; }
+  .detail-progress { margin-bottom:16px; }
+  .progress-label { font-size:11px; color:#999; margin-bottom:4px; display:flex; justify-content:space-between; }
+  .progress-bar { height:4px; background:#444; border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:2px; }
+  .reactions { display: flex; gap: 6px; margin: 16px 0; flex-wrap: wrap; }
+  .reaction { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; border: 1px solid #444; background: #333; font-size: 12px; cursor: pointer; transition: all 0.15s; font-family: 'Manrope'; }
+  .reaction:hover { border-color: #39B15B; background: #1A3A22; }
+  .reaction.active { border-color: #39B15B; background: #1A3A22; }
+  .reaction-count { font-weight: 700; color: #DDD; font-size: 11px; }
+  .reaction-add { color: #999; border-style: dashed; }
+  .reaction-add:hover { color: #5CDB7A; border-color: #39B15B; }
+  .comments-section { border-top: 1px solid #444; padding-top: 16px; margin-top: 8px; }
+  .comment { padding: 10px 0; border-bottom: 1px solid #333; }
+  .comment:last-child { border-bottom: none; }
+  .comment-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .comment-avatar { width: 22px; height: 22px; border-radius: 50%; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+  .comment-name { font-size: 12px; font-weight: 700; color: #FFF; }
+  .comment-time { font-size: 10px; color: #999999; }
+  .comment-text { font-size: 12px; color: #CCC; line-height: 1.5; margin-left: 30px; }
+  .comment-input-wrap { display: flex; gap: 8px; margin-top: 12px; align-items: flex-start; }
+  .comment-input { flex: 1; border: 1px solid #444; border-radius: 8px; padding: 8px 12px; font-family: 'Manrope'; font-size: 12px; outline: none; resize: none; min-height: 36px; background: #383838; color: #E0E0E0; }
+  .comment-input:focus { border-color: #39B15B; }
+  .comment-input::placeholder { color: #777; }
+  .comment-send { background: #39B15B; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; font-family: 'Manrope'; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .comment-send:hover { background: #2D8A47; }
+</style>
+
+</head>
+<body>
+
+<div class="header">
+  <h1><span>Daybreak</span> Roadmap Board</h1>
+  <div class="updated">Updated Mar 25, 2026</div>
+</div>
+
+<div class="filters">
+  <button class="filter-btn active" onclick="filterAll(this)">All</button>
+  <button class="filter-btn" onclick="filterTheme(this,'product')">Product</button>
+  <button class="filter-btn" onclick="filterTheme(this,'tech')">Technology</button>
+  <button class="filter-btn" onclick="filterTheme(this,'customer')">Customer</button>
+  <div class="filter-divider"></div>
+  <button class="filter-btn" onclick="filterTeam(this,'eng')">Engineering</button>
+  <button class="filter-btn" onclick="filterTeam(this,'agent')">Agent Team</button>
+  <button class="filter-btn" onclick="filterTeam(this,'es')">ES Team</button>
+  <button class="filter-btn" onclick="filterTeam(this,'design')">Design</button>
+  <button class="filter-btn" onclick="filterTeam(this,'gtm')">Go-to-Market</button>
+</div>
+
+<div class="board">
+  <div class="phase-header empty"></div>
+  <div class="phase-header past">End of 2025<div class="phase-sub">Foundation</div></div>
+  <div class="phase-header present">Today<div class="phase-sub">Q1 2026</div></div>
+  <div class="phase-header future">End of 2026<div class="phase-sub">Integration</div></div>
+  <div class="phase-header vision">2027+<div class="phase-sub">Northstar</div></div>
+
+  <!-- MILESTONES ROW -->
+  <div class="row-label milestone-label section-start"><div class="row-dot" style="background:#2D7A3F;"></div><div class="row-name" style="color:#5CDB7A;">Milestones</div></div>
+  <div class="cell milestone-cell section-start" onclick="openDetail('ms_trust')">
+    <div class="milestone-content"><div class="milestone-diamond" style="background:#39B15B;"></div><div class="milestone-info"><div class="m-name" style="color:#5CDB7A;">Customer Trust Established</div><div class="m-desc">DOT, Honeywell, Solstice in production</div></div></div>
+  </div>
+  <div class="cell milestone-cell section-start" onclick="openDetail('ms_friday')">
+    <div class="milestone-content"><div class="milestone-diamond" style="background:#3B9CD9;"></div><div class="milestone-info"><div class="m-name" style="color:#5BAEE8;">Friday Demo</div><div class="m-desc">Chat + digests + forecast edits together</div></div></div>
+  </div>
+  <div class="cell milestone-cell section-start" onclick="openDetail('ms_unified')">
+    <div class="milestone-content"><div class="milestone-diamond" style="background:#B1D93C;"></div><div class="milestone-info"><div class="m-name" style="color:#C8E64A;">Unified Platform Launch</div><div class="m-desc">One surface, agent-powered, human-governed</div></div></div>
+  </div>
+  <div class="cell milestone-cell section-start" onclick="openDetail('ms_shark')">
+    <div class="milestone-content"><div class="milestone-diamond" style="background:#222;"></div><div class="milestone-info"><div class="m-name">SharkNinja GA</div><div class="m-desc">Full agentic experience for all customers</div></div></div>
+  </div>
+
+  <!-- PRODUCT -->
+  <div class="row-label"><div class="row-dot product"></div><div class="row-name">Product</div></div>
+  <div class="cell">
+    <div class="card product" data-theme="product" data-teams="eng" onclick="openDetail('dds')"><div class="card-name">Decision System (DDS)</div><div class="card-desc">Core decision support for DOT, Honeywell, Solstice</div><div class="card-footer"><div class="status shipped">Shipped</div><div class="team-avatars"><div class="team-avatar eng">IN</div></div></div></div>
+    <div class="card product" data-theme="product" data-teams="eng" onclick="openDetail('dpp')"><div class="card-name">Prediction Platform (DPP)</div><div class="card-desc">ML forecasting &amp; heuristics</div><div class="card-footer"><div class="status shipped">Shipped</div><div class="team-avatars"><div class="team-avatar eng">IN</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card product" data-theme="product" data-teams="agent,design" onclick="openDetail('agent')"><div class="card-name">Agent Demand Planner</div><div class="card-desc">Cycle reports + forecast edits + chat in one place</div><div class="card-footer"><div class="status active">In Progress</div><div class="team-avatars"><div class="team-avatar agent">AG</div><div class="team-avatar design">DS</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card product" data-theme="product" data-teams="eng,agent,design" onclick="openDetail('unified')"><div class="card-name">Unified Experience</div><div class="card-desc">Merge DDS + Agent into single product surface</div><div class="card-footer"><div class="status planned">Planned</div><div class="team-avatars"><div class="team-avatar eng">IN</div><div class="team-avatar agent">AG</div><div class="team-avatar design">DS</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card product" data-theme="product" data-teams="eng,agent,design,gtm,es" onclick="openDetail('platform')"><div class="card-name">Full Agentic Platform</div><div class="card-desc">SharkNinja-level experience for all customers</div><div class="card-footer"><div class="status vision">Vision</div><div class="team-avatars"><div class="team-avatar all">ALL</div></div></div></div>
+  </div>
+
+  <!-- TECHNOLOGY -->
+  <div class="row-label section-start"><div class="row-dot tech"></div><div class="row-name">Technology</div></div>
+  <div class="cell section-start">
+    <div class="card tech" data-theme="tech" data-teams="eng" onclick="openDetail('databricks')"><div class="card-name">Databricks Pipelines</div><div class="card-desc">Queries powering DDS dashboards</div><div class="card-footer"><div class="status shipped">Shipped</div><div class="team-avatars"><div class="team-avatar eng">IN</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card tech" data-theme="tech" data-teams="agent" onclick="openDetail('agenthtml')"><div class="card-name">Agent-Generated HTML</div><div class="card-desc">Reports rendered from NL prompts at execution time</div><div class="card-footer"><div class="status active">In Progress</div><div class="team-avatars"><div class="team-avatar agent">AG</div></div></div></div>
+    <div class="card tech" data-theme="tech" data-teams="agent" onclick="openDetail('ckm')"><div class="card-name">CKM Agent Experience</div><div class="card-desc">Task delegation &rarr; downloadable HTML dashboards</div><div class="card-footer"><div class="status active">In Progress</div><div class="team-avatars"><div class="team-avatar agent">AG</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card tech" data-theme="tech" data-teams="agent" onclick="openDetail('detui')"><div class="card-name">Deterministic UI Layer</div><div class="card-desc">Guardrails for consistent agent-generated reports</div><div class="card-footer"><div class="status planned">Planned</div><div class="team-avatars"><div class="team-avatar agent">AG</div></div></div></div>
+    <div class="card tech" data-theme="tech" data-teams="agent,design" onclick="openDetail('nlui')"><div class="card-name">NL &rarr; UI Pipeline</div><div class="card-desc">Natural language report customization at scale</div><div class="card-footer"><div class="status planned">Planned</div><div class="team-avatars"><div class="team-avatar agent">AG</div><div class="team-avatar design">DS</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card tech" data-theme="tech" data-teams="agent" onclick="openDetail('vibecode')"><div class="card-name">Vibe-Coded Interfaces</div><div class="card-desc">Full interactive JS/HTML from prompt definitions</div><div class="card-footer"><div class="status vision">Vision</div><div class="team-avatars"><div class="team-avatar agent">AG</div></div></div></div>
+  </div>
+
+  <!-- CUSTOMER -->
+  <div class="row-label section-start"><div class="row-dot customer"></div><div class="row-name">Customer</div></div>
+  <div class="cell section-start">
+    <div class="card customer" data-theme="customer" data-teams="eng,gtm" onclick="openDetail('honeywell')"><div class="card-name">Honeywell</div><div class="card-desc">DDS deployed</div><div class="card-footer"><div class="status shipped">Shipped</div><div class="team-avatars"><div class="team-avatar eng">IN</div><div class="team-avatar gtm">GT</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card customer" data-theme="customer" data-teams="agent,gtm,design" onclick="openDetail('dot')"><div class="card-name">DOT Onboarding</div><div class="card-desc">Leah Prudin &mdash; 4 cycles, 10-20 reports + digests</div><div class="card-footer"><div class="status active">In Progress</div><div class="team-avatars"><div class="team-avatar agent">AG</div><div class="team-avatar gtm">GT</div><div class="team-avatar design">DS</div></div></div></div>
+    <div class="card customer" data-theme="customer" data-teams="agent,gtm,es" onclick="openDetail('solstice')"><div class="card-name">Solstice Demo</div><div class="card-desc">CKM with Daybreak branding</div><div class="card-footer"><div class="status active">In Progress</div><div class="team-avatars"><div class="team-avatar agent">AG</div><div class="team-avatar gtm">GT</div><div class="team-avatar es">ES</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card customer" data-theme="customer" data-teams="gtm,agent,es" onclick="openDetail('validation')"><div class="card-name">Customer Validation</div><div class="card-desc">User validation &rarr; conviction to merge</div><div class="card-footer"><div class="status planned">Planned</div><div class="team-avatars"><div class="team-avatar gtm">GT</div><div class="team-avatar es">ES</div></div></div></div>
+  </div>
+  <div class="cell">
+    <div class="card customer" data-theme="customer" data-teams="agent,design,gtm,es" onclick="openDetail('selfservice')"><div class="card-name">Self-Service Planners</div><div class="card-desc">Planners define their own UIs via NL</div><div class="card-footer"><div class="status vision">Vision</div><div class="team-avatars"><div class="team-avatar agent">AG</div><div class="team-avatar design">DS</div></div></div></div>
+  </div>
+</div>
+
+<!-- WHO OWNS WHAT -->
+<div class="teams-section">
+  <div class="teams-header"><div class="teams-title">Who Owns What</div><div class="teams-subtitle">Click a team to see what they own across the roadmap</div></div>
+  <div class="teams-grid">
+    <div class="team-card" style="border-top-color:#39B15B;" onclick="toggleCard(this)"><div class="team-card-header"><div class="team-card-icon" style="background:#39B15B;">IN</div><div><div class="team-card-name">Engineering</div><div class="team-card-count">5 items &middot; 3 shipped</div></div></div><div class="team-card-desc">Core platform stewards. DDS, DPP, Databricks.<div style="margin-top:8px;"><span style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Members</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><span style="font-size:11px;background:#1A3A22;color:#5CDB7A;padding:2px 8px;border-radius:4px;font-weight:600;">Kunal</span><span style="font-size:11px;background:#1A3A22;color:#5CDB7A;padding:2px 8px;border-radius:4px;font-weight:600;">Ravi</span></div></div></div><div class="team-card-items"><div class="team-card-item"><div class="tci-dot" style="background:#39B15B;"></div><div class="tci-name">DDS</div><div class="tci-role">Primary owner</div><div class="tci-status shipped">Shipped</div></div><div class="team-card-item"><div class="tci-dot" style="background:#39B15B;"></div><div class="tci-name">DPP</div><div class="tci-role">Primary owner</div><div class="tci-status shipped">Shipped</div></div><div class="team-card-item"><div class="tci-dot" style="background:#3B9CD9;"></div><div class="tci-name">Databricks</div><div class="tci-role">Primary owner</div><div class="tci-status shipped">Shipped</div></div><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Honeywell</div><div class="tci-role">Support</div><div class="tci-status shipped">Shipped</div></div><div class="team-card-item"><div class="tci-dot" style="background:#39B15B;"></div><div class="tci-name">Unified UX</div><div class="tci-role">DDS side of merge</div><div class="tci-status planned">Planned</div></div></div><div class="team-card-expand">Show items &darr;</div></div>
+
+    <div class="team-card" style="border-top-color:#3B9CD9;" onclick="toggleCard(this)"><div class="team-card-header"><div class="team-card-icon" style="background:#3B9CD9;">AG</div><div><div class="team-card-name">Agent Team</div><div class="team-card-count">8 items &middot; 3 active</div></div></div><div class="team-card-desc">Building the bridge. Agent Planner, reports, CKM, NL-to-UI.<div style="margin-top:8px;"><span style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Members</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><span style="font-size:11px;background:#1A2E40;color:#5BAEE8;padding:2px 8px;border-radius:4px;font-weight:600;">Waleed</span><span style="font-size:11px;background:#1A2E40;color:#5BAEE8;padding:2px 8px;border-radius:4px;font-weight:600;">Selvam</span><span style="font-size:11px;background:#1A2E40;color:#5BAEE8;padding:2px 8px;border-radius:4px;font-weight:600;">Ravi</span><span style="font-size:11px;background:#1A2E40;color:#5BAEE8;padding:2px 8px;border-radius:4px;font-weight:600;">Ted</span></div></div></div><div class="team-card-items"><div class="team-card-item"><div class="tci-dot" style="background:#39B15B;"></div><div class="tci-name">Agent Planner</div><div class="tci-role">Primary owner</div><div class="tci-status active">Active</div></div><div class="team-card-item"><div class="tci-dot" style="background:#3B9CD9;"></div><div class="tci-name">Agent HTML</div><div class="tci-role">Primary owner</div><div class="tci-status active">Active</div></div><div class="team-card-item"><div class="tci-dot" style="background:#3B9CD9;"></div><div class="tci-name">CKM</div><div class="tci-role">Primary owner</div><div class="tci-status active">Active</div></div><div class="team-card-item"><div class="tci-dot" style="background:#3B9CD9;"></div><div class="tci-name">Deterministic UI</div><div class="tci-role">Primary owner</div><div class="tci-status planned">Planned</div></div><div class="team-card-item"><div class="tci-dot" style="background:#3B9CD9;"></div><div class="tci-name">NL &rarr; UI</div><div class="tci-role">Primary owner</div><div class="tci-status planned">Planned</div></div><div class="team-card-item"><div class="tci-dot" style="background:#3B9CD9;"></div><div class="tci-name">Vibe-Coded UI</div><div class="tci-role">R&D lead</div><div class="tci-status vision">Vision</div></div></div><div class="team-card-expand">Show items &darr;</div></div>
+
+    <div class="team-card" style="border-top-color:#D97B3B;" onclick="toggleCard(this)"><div class="team-card-header"><div class="team-card-icon" style="background:#D97B3B;">ES</div><div><div class="team-card-name">ES Team</div><div class="team-card-count">3 items &middot; 1 active</div></div></div><div class="team-card-desc">Enterprise solutions. Customer enablement and implementation.<div style="margin-top:8px;"><span style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Members</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><span style="font-size:11px;background:#3A2818;color:#E08840;padding:2px 8px;border-radius:4px;font-weight:600;">Elyse</span><span style="font-size:11px;background:#3A2818;color:#E08840;padding:2px 8px;border-radius:4px;font-weight:600;">Matt</span><span style="font-size:11px;background:#3A2818;color:#E08840;padding:2px 8px;border-radius:4px;font-weight:600;">Ted</span></div></div></div><div class="team-card-items"><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Solstice Demo</div><div class="tci-role">Implementation</div><div class="tci-status active">Active</div></div><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Customer Validation</div><div class="tci-role">Support</div><div class="tci-status planned">Planned</div></div><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Self-Service</div><div class="tci-role">Support</div><div class="tci-status vision">Vision</div></div></div><div class="team-card-expand">Show items &darr;</div></div>
+
+    <div class="team-card" style="border-top-color:#999;" onclick="toggleCard(this)"><div class="team-card-header"><div class="team-card-icon" style="background:#999;">DS</div><div><div class="team-card-name">Design</div><div class="team-card-count">4 items &middot; 1 active</div></div></div><div class="team-card-desc">Governing the experience. Brand, UX architecture, report styling.<div style="margin-top:8px;"><span style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Members</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><span style="font-size:11px;background:#383838;color:#DDD;padding:2px 8px;border-radius:4px;font-weight:600;">Rajasi</span></div></div></div><div class="team-card-items"><div class="team-card-item"><div class="tci-dot" style="background:#39B15B;"></div><div class="tci-name">Agent Planner</div><div class="tci-role">Design governance</div><div class="tci-status active">Active</div></div><div class="team-card-item"><div class="tci-dot" style="background:#3B9CD9;"></div><div class="tci-name">NL &rarr; UI</div><div class="tci-role">Design language</div><div class="tci-status planned">Planned</div></div><div class="team-card-item"><div class="tci-dot" style="background:#39B15B;"></div><div class="tci-name">Unified UX</div><div class="tci-role">UX architecture</div><div class="tci-status planned">Planned</div></div><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Self-Service</div><div class="tci-role">Guardrails</div><div class="tci-status vision">Vision</div></div></div><div class="team-card-expand">Show items &darr;</div></div>
+
+    <div class="team-card" style="border-top-color:#B1D93C;" onclick="toggleCard(this)"><div class="team-card-header"><div class="team-card-icon" style="background:#B1D93C; color:#2D5A00;">GT</div><div><div class="team-card-name">Go-to-Market</div><div class="team-card-count">4 items &middot; 2 active</div></div></div><div class="team-card-desc">Customer onboarding, validation, northstar strategy.<div style="margin-top:8px;"><span style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Members</span><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><span style="font-size:11px;background:#2E3318;color:#C8E64A;padding:2px 8px;border-radius:4px;font-weight:600;">Tim</span><span style="font-size:11px;background:#2E3318;color:#C8E64A;padding:2px 8px;border-radius:4px;font-weight:600;">Fallon</span></div></div></div><div class="team-card-items"><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Honeywell</div><div class="tci-role">Account relationship</div><div class="tci-status shipped">Shipped</div></div><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">DOT</div><div class="tci-role">Customer relationship</div><div class="tci-status active">Active</div></div><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Solstice</div><div class="tci-role">Demo coordination</div><div class="tci-status active">Active</div></div><div class="team-card-item"><div class="tci-dot" style="background:#B1D93C;"></div><div class="tci-name">Validation</div><div class="tci-role">Primary owner</div><div class="tci-status planned">Planned</div></div></div><div class="team-card-expand">Show items &darr;</div></div>
+  </div>
+</div>
+
+<!-- Detail -->
+<div class="overlay" id="overlay" onclick="closeDetail()"></div>
+<div class="detail" id="detail">
+  <button class="detail-close" onclick="closeDetail()">&times;</button>
+  <div class="detail-header"><div class="detail-badge product" id="dBadge">Product</div><div class="detail-title" id="dTitle"></div></div>
+  <div class="detail-body">
+    <div class="detail-desc" id="dDesc"></div>
+    <div class="detail-grid">
+      <div class="detail-meta"><div class="detail-meta-label">Status</div><div class="detail-meta-value" id="dStatus"></div></div>
+      <div class="detail-meta"><div class="detail-meta-label">Timeline</div><div class="detail-meta-value" id="dTimeline"></div></div>
+    </div>
+    <div class="detail-progress"><div class="progress-label"><span>Progress</span><span id="dPct">0%</span></div><div class="progress-bar"><div class="progress-fill" id="dFill"></div></div></div>
+
+    <!-- Reactions -->
+    <div class="reactions" id="dReactions">
+      <button class="reaction" onclick="toggleReaction(this)"><span>&#128077;</span><span class="reaction-count">3</span></button>
+      <button class="reaction" onclick="toggleReaction(this)"><span>&#128640;</span><span class="reaction-count">1</span></button>
+      <button class="reaction" onclick="toggleReaction(this)"><span>&#128064;</span><span class="reaction-count">2</span></button>
+      <button class="reaction reaction-add" onclick="addReaction()">+</button>
+    </div>
+
+    <div class="detail-section-title">Who's Involved</div>
+    <div id="dPeople"></div>
+    <div class="detail-section-title">Dependencies</div>
+    <div id="dDeps"></div>
+
+    <!-- Comments -->
+    <div class="comments-section">
+      <div class="detail-section-title">Discussion</div>
+      <div id="dComments"></div>
+      <div class="comment-input-wrap">
+        <textarea class="comment-input" id="commentInput" placeholder="Add a comment..." rows="1"></textarea>
+        <button class="comment-send" onclick="addComment()">Post</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const items={ms_trust:{title:'Milestone: Customer Trust Established',theme:'product',desc:'DOT, Honeywell, and Solstice using the platform in production. ML accuracy proved as the wedge. Foundation complete.',status:'Achieved',timeline:'Q4 2025',pct:100,color:'#39B15B',people:[{n:'Engineering Team',i:'EN',c:'#39B15B',r:'Platform delivery'},{n:'Tim',i:'TI',c:'#B1D93C',r:'Customer onboarding'}],deps:['DDS','DPP','Databricks Pipelines'],comments:[{n:'Waleed',i:'WA',c:'#3B9CD9',t:'2w ago',text:'This is what unlocked the agent work. Without production trust, we had no mandate to build the bridge.'}]},ms_friday:{title:'Milestone: Friday Demo',theme:'product',desc:'First time chat, digests, and forecast edits come together in a single experience. This is the proof point for the Agent Demand Planner.',status:'Upcoming',timeline:'Mar 28, 2026',pct:80,color:'#3B9CD9',people:[{n:'Waleed',i:'WA',c:'#3B9CD9',r:'Demo lead'},{n:'Selvam',i:'SE',c:'#3B9CD9',r:'Chat integration'},{n:'Ravi',i:'RA',c:'#3B9CD9',r:'Digest rendering'}],deps:['Agent Demand Planner','Agent-Generated HTML','CKM Agent Experience'],comments:[{n:'Waleed',i:'WA',c:'#3B9CD9',t:'3h ago',text:'Requirements shared in chat. Aggressive timeline but chat + digests are rendering. Forecast edits need one more pass.'},{n:'Selvam',i:'SE',c:'#3B9CD9',t:'1h ago',text:'Chat integration is on track. Should be wired up by Thursday EOD.'}]},ms_unified:{title:'Milestone: Unified Platform Launch',theme:'product',desc:'DDS and Agent Demand Planner merge into one product surface. Customer validation gates this \u2014 we need conviction from real users first.',status:'Planned',timeline:'Q4 2026',pct:0,color:'#B1D93C',people:[{n:'Engineering Team',i:'EN',c:'#39B15B',r:'DDS migration'},{n:'Agent Team',i:'AG',c:'#3B9CD9',r:'Agent integration'},{n:'Rajasi',i:'RG',c:'#666',r:'UX architecture'}],deps:['Customer Validation','Agent Demand Planner'],comments:[{n:'Waleed',i:'WA',c:'#3B9CD9',t:'1d ago',text:'Earliest this can start is Q3 if validation signals come in by Q2. Need to scope the DDS migration work with Engineering team during India on-site.'}]},ms_shark:{title:'Milestone: SharkNinja GA',theme:'product',desc:'Full agentic demand planning experience for all customers. The demo Tim and Fallon are anchoring the entire go-to-market around, realized as the actual product.',status:'Vision',timeline:'2027+',pct:0,color:'#888',people:[{n:'All Teams',i:'ALL',c:'#555',r:'Full company effort'}],deps:['Unified Experience','Deterministic UI Layer'],comments:[{n:'Waleed',i:'WA',c:'#3B9CD9',t:'3d ago',text:'This is the northstar. Everything on the roadmap is a stepping stone to this. Need to keep the India on-site focused on how each team connects to it.'}]},dds:{title:'Decision System (DDS)',theme:'product',desc:'Core decision support platform deployed for DOT, Honeywell, Solstice. SSO-scoped personalized views.',status:'Shipped',timeline:'Q3\u2013Q4 2025',pct:100,color:'#39B15B',people:[{n:'Kunal',i:'KU',c:'#39B15B',r:'Engineering lead'},{n:'Ravi',i:'RA',c:'#39B15B',r:'Data engineering'},{n:'Eng Team',i:'+',c:'#39B15B',r:'Development team'}],deps:['Databricks Pipelines'],comments:[{n:'Kunal',i:'KU',c:'#39B15B',t:'2d ago',text:'Stable in prod. No incidents in 3 months. Ready to support the Unified merge when timeline firms up.'},{n:'Waleed',i:'WA',c:'#3B9CD9',t:'1d ago',text:'Need to discuss DDS migration scope at the India on-site. Want to understand effort to expose APIs for the agent layer.'}]},dpp:{title:'Prediction Platform (DPP)',theme:'product',desc:'ML forecasting engine, heuristics, scoring. The accuracy wedge.',status:'Shipped',timeline:'Q3\u2013Q4 2025',pct:100,color:'#39B15B',people:[{n:'Eng Team',i:'IN',c:'#39B15B',r:'Primary owner'}],deps:['Databricks Pipelines'],comments:[]},agent:{title:'Agent Demand Planner',theme:'product',desc:'The bridge. Cycle reports, forecast edits, and chat merging into one experience. Friday demo brings it all together.',status:'In Progress',timeline:'Q1\u2013Q3 2026',pct:50,color:'#39B15B',people:[{n:'Waleed',i:'WA',c:'#3B9CD9',r:'Product lead & architecture'},{n:'Selvam',i:'SE',c:'#3B9CD9',r:'Agent development'},{n:'Ravi',i:'RA',c:'#3B9CD9',r:'Data & integration'},{n:'Rajasi',i:'RG',c:'#666',r:'Design governance & styling'}],deps:['Agent-Generated HTML','CKM Agent Experience'],comments:[{n:'Waleed',i:'WA',c:'#3B9CD9',t:'3h ago',text:'Targeting Q3 for feature-complete. Friday demo is the first real checkpoint. If it lands, Q2 is stabilization.'},{n:'Rajasi',i:'RG',c:'#666',t:'2h ago',text:'DOT report styling starts next week. Need 2 weeks for the branding pass \u2014 that pushes my availability for Unified UX to April.'},{n:'Selvam',i:'SE',c:'#3B9CD9',t:'1h ago',text:'Chat wiring done by Thursday. Forecast edit rendering needs one more sprint after Friday.'}]},unified:{title:'Unified Experience',theme:'product',desc:'DDS + Agent merge into single surface. Customer validation is the gate.',status:'Planned',timeline:'Q3\u2013Q4 2026',pct:0,color:'#39B15B',people:[{n:'Engineering Team',i:'IN',c:'#39B15B',r:'DDS side of merge'},{n:'Agent Team',i:'AG',c:'#3B9CD9',r:'Agent side of merge'},{n:'Rajasi',i:'RG',c:'#666',r:'UX architecture'}],deps:['Customer Validation','Agent Demand Planner'],comments:[]},platform:{title:'Full Agentic Platform',theme:'product',desc:'SharkNinja-level experience for all customers. The northstar.',status:'Vision',timeline:'2027+',pct:0,color:'#BBB',people:[{n:'All Teams',i:'ALL',c:'#555',r:'Full company effort'}],deps:['Unified Experience'],comments:[]},databricks:{title:'Databricks Pipelines',theme:'tech',desc:'Data queries powering every DDS dashboard. Deterministic, committed code.',status:'Shipped',timeline:'Q3\u2013Q4 2025',pct:100,color:'#3B9CD9',people:[{n:'Eng Team',i:'IN',c:'#39B15B',r:'Primary owner'}],deps:[],comments:[]},agenthtml:{title:'Agent-Generated HTML Reports',theme:'tech',desc:'Reports rendered from NL prompts at agent execution time. Non-determinism is the open challenge.',status:'In Progress',timeline:'Q4 2025\u2013Q1 2026',pct:60,color:'#3B9CD9',people:[{n:'Waleed',i:'WA',c:'#3B9CD9',r:'Prompt engineering'},{n:'Selvam',i:'SE',c:'#3B9CD9',r:'Agent execution'}],deps:[],comments:[{n:'Waleed',i:'WA',c:'#3B9CD9',t:'5h ago',text:'Non-determinism rate is ~0.5%. Acceptable for demos but blocks production deployment. Deterministic UI Layer in Q2 should close this.'},{n:'Selvam',i:'SE',c:'#3B9CD9',t:'2h ago',text:'V5 prompt template is stable. Should freeze it by end of week so DOT reports can ship on the same version.'}]},ckm:{title:'CKM Agent Experience',theme:'tech',desc:'Task delegation producing downloadable HTML dashboards. Daybreak branding applied.',status:'In Progress',timeline:'Q1 2026',pct:65,color:'#3B9CD9',people:[{n:'Ted',i:'TE',c:'#D97B3B',r:'Branding skill development'}],deps:[],comments:[]},detui:{title:'Deterministic UI Layer',theme:'tech',desc:'Guardrails for consistent agent reports. Fixing non-determinism.',status:'Planned',timeline:'Q2\u2013Q3 2026',pct:0,color:'#3B9CD9',people:[{n:'Agent Team',i:'AG',c:'#3B9CD9',r:'Primary owner'}],deps:['Agent-Generated HTML'],comments:[]},nlui:{title:'NL \u2192 UI Pipeline',theme:'tech',desc:'Natural language report customization at scale.',status:'Planned',timeline:'Q3\u2013Q4 2026',pct:0,color:'#3B9CD9',people:[{n:'Agent Team',i:'AG',c:'#3B9CD9',r:'Pipeline development'},{n:'Rajasi',i:'RG',c:'#666',r:'Design language'}],deps:['Deterministic UI Layer'],comments:[]},vibecode:{title:'Vibe-Coded Interfaces',theme:'tech',desc:'Full interactive JS/HTML from prompt definitions.',status:'Vision',timeline:'2027+',pct:0,color:'#BBB',people:[{n:'Agent Team',i:'AG',c:'#3B9CD9',r:'R&D lead'}],deps:['NL \u2192 UI Pipeline'],comments:[]},honeywell:{title:'Honeywell',theme:'customer',desc:'DDS deployed in production.',status:'Shipped',timeline:'Q3 2025',pct:100,color:'#B1D93C',people:[{n:'Engineering Team',i:'IN',c:'#39B15B',r:'Technical delivery'},{n:'Tim',i:'TI',c:'#B1D93C',r:'Account relationship'}],deps:['DDS'],comments:[]},dot:{title:'DOT Onboarding',theme:'customer',desc:'Leah Prudin \u2014 4 cycles, 10-20 reports. Styling pass next week.',status:'In Progress',timeline:'Q1\u2013Q2 2026',pct:40,color:'#B1D93C',people:[{n:'Agent Team',i:'AG',c:'#3B9CD9',r:'Technical delivery'},{n:'Rajasi',i:'RG',c:'#666',r:'Report styling'},{n:'Fallon',i:'FA',c:'#B1D93C',r:'Customer relationship'}],deps:['Agent Demand Planner'],comments:[]},solstice:{title:'Solstice Demo',theme:'customer',desc:'CKM with Daybreak branding. Custom dashboards.',status:'In Progress',timeline:'Q1 2026',pct:70,color:'#B1D93C',people:[{n:'Ted',i:'TE',c:'#D97B3B',r:'Branding integration'},{n:'Matt',i:'MA',c:'#D97B3B',r:'Implementation support'},{n:'Tim',i:'TI',c:'#B1D93C',r:'Demo coordination'}],deps:['CKM Agent Experience'],comments:[{n:'Elyse',i:'EL',c:'#D97B3B',t:'6h ago',text:'Solstice demo going out today. If it lands, we can start scoping Honeywell migration to the agent experience by Q2.'},{n:'Ted',i:'TE',c:'#D97B3B',t:'4h ago',text:'Branding skill is deployed. All new CKM outputs will auto-apply Daybreak styling going forward.'}]},validation:{title:'Customer Validation',theme:'customer',desc:'User validation of agent experience. Gate for the merge.',status:'Planned',timeline:'Q2\u2013Q3 2026',pct:0,color:'#B1D93C',people:[{n:'Tim',i:'TI',c:'#B1D93C',r:'Validation lead'},{n:'Fallon',i:'FA',c:'#B1D93C',r:'Customer feedback'},{n:'Elyse',i:'EL',c:'#D97B3B',r:'Implementation support'}],deps:['Agent Demand Planner','DOT Onboarding'],comments:[]},selfservice:{title:'Self-Service Planners',theme:'customer',desc:'Planners define UIs via NL. AI generates, humans govern.',status:'Vision',timeline:'2027+',pct:0,color:'#BBB',people:[{n:'Agent Team',i:'AG',c:'#3B9CD9',r:'Platform'},{n:'Rajasi',i:'RG',c:'#666',r:'Governance guardrails'}],deps:['NL \u2192 UI Pipeline'],comments:[]}};
+
+let currentItem = null;
+
+function openDetail(id){
+  currentItem = id;
+  const item=items[id];if(!item)return;
+  document.getElementById('dTitle').textContent=item.title;
+  document.getElementById('dDesc').textContent=item.desc;
+  document.getElementById('dStatus').textContent=item.status;
+  document.getElementById('dTimeline').textContent=item.timeline;
+  document.getElementById('dPct').textContent=item.pct+'%';
+  document.getElementById('dFill').style.width=item.pct+'%';
+  document.getElementById('dFill').style.background=item.color;
+  const b=document.getElementById('dBadge');
+  b.textContent=item.theme.charAt(0).toUpperCase()+item.theme.slice(1);
+  b.className='detail-badge '+item.theme;
+  document.getElementById('dPeople').innerHTML=item.people.map(p=>`<div class="detail-person"><div class="detail-person-avatar" style="background:${p.c}">${p.i}</div><div><div class="detail-person-name">${p.n}</div><div class="detail-person-role">${p.r}</div></div></div>`).join('');
+  document.getElementById('dDeps').innerHTML=item.deps.length?item.deps.map(d=>`<div class="dep-item"><span class="dep-arrow">\u2192</span>${d}</div>`).join(''):'<div class="dep-item" style="color:#CCC;">None</div>';
+  renderComments(id);
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('detail').classList.add('open');
+}
+
+function renderComments(id){
+  const item=items[id];
+  const el=document.getElementById('dComments');
+  el.innerHTML=item.comments.map(c=>`<div class="comment"><div class="comment-header"><div class="comment-avatar" style="background:${c.c}">${c.i}</div><div class="comment-name">${c.n}</div><div class="comment-time">${c.t}</div></div><div class="comment-text">${c.text}</div></div>`).join('') || '<div style="font-size:12px;color:#BBB;padding:8px 0;">No comments yet. Start the discussion.</div>';
+}
+
+function addComment(){
+  if(!currentItem) return;
+  const input=document.getElementById('commentInput');
+  const text=input.value.trim();
+  if(!text) return;
+  items[currentItem].comments.push({n:'You',i:'YO',c:'#39B15B',t:'now',text:text});
+  renderComments(currentItem);
+  input.value='';
+}
+
+function closeDetail(){document.getElementById('overlay').classList.remove('open');document.getElementById('detail').classList.remove('open');}
+function toggleCard(el){el.classList.toggle('expanded');el.querySelector('.team-card-expand').textContent=el.classList.contains('expanded')?'Hide items \u2191':'Show items \u2193';}
+function toggleReaction(el){el.classList.toggle('active');const c=el.querySelector('.reaction-count');c.textContent=el.classList.contains('active')?parseInt(c.textContent)+1:parseInt(c.textContent)-1;}
+function addReaction(){/* placeholder */}
+function applyFilter(el,type,val){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.querySelectorAll('.card').forEach(c=>{let match=true;if(type==='theme')match=c.dataset.theme===val;else if(type==='team')match=(c.dataset.teams||'').split(',').includes(val);c.classList.remove('highlight','dimmed');if(match){c.classList.add('highlight');}else{c.classList.add('dimmed');}});}
+function filterAll(el){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.querySelectorAll('.card').forEach(c=>{c.classList.remove('highlight','dimmed');});}
+function filterTheme(el,t){applyFilter(el,'theme',t);}
+function filterTeam(el,t){applyFilter(el,'team',t);}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
+document.getElementById('commentInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addComment();}});
+</script>
+
+</body>
+</html>
+
